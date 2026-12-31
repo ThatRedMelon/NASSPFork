@@ -17,7 +17,7 @@ env:
   GH_TOKEN: ${{github.token}}
   # Customize the CMake build type here (Release, Debug, RelWithDebInfo, etc.)
   BUILD_TYPE: RelWithDebInfo
-  BUILD_NAME: NASSP-V9.Dev-Orbiter2026-${{github.run_number}}
+  BUILD_NAME: NASSP-V9-develop
 
 jobs:
 
@@ -57,6 +57,16 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: develop
+          
+      - name: Get build version
+        shell: pwsh
+        run: |
+            $hash = git rev-parse --short=7 HEAD
+            $version = "${{env.BUILD_NAME}}-$hash"
+            
+            echo "BUILD_VERSION=$version" >> $env:GITHUB_ENV
+            
+            Write-Host "Building version: $version"
 
       - name: Check dependency cache for Orbiter 2026 x64
         uses: actions/cache@v5
@@ -89,22 +99,21 @@ jobs:
       - name: Write version file
         shell: pwsh
         run: |
-          $version = "${{ env.BUILD_NAME }}"
           @"
-          $version
+          $env:BUILD_VERSION
           "@ | Out-File -Encoding UTF8 "${{ github.workspace }}/install/NASSP_VERSION.txt"
 
       - name: Zip output directory
         shell: pwsh
         run: |
-          Compress-Archive -Path "${{ github.workspace }}/install/*" -DestinationPath "${{ github.workspace }}/${{ env.BUILD_NAME }}-x64.zip" -Force
+          Compress-Archive -Path "${{ github.workspace }}/install/*" -DestinationPath "${{ github.workspace }}/${{ env.BUILD_NAME }}.zip" -Force
 
       # Create the release if it doesn't exist; otherwise replace its assets
       - name: Create or update Development release
         shell: pwsh
         run: |
           $release = "development"
-          $zip = "${{ github.workspace }}/${{ env.BUILD_NAME }}-x64.zip"
+          $zip = "${{ github.workspace }}/${{ env.BUILD_NAME }}.zip"
 
           gh release view $release 2>$null
 
